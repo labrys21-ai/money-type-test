@@ -88,6 +88,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px;margin:6px 0 0}
 body.perf{padding-bottom:0}
 body.perf #v-metro>.wrap,body.perf .tabs,body.perf #bpmslider,body.perf .tip,body.perf #save,body.perf .dirtyrow,body.perf #savebox{display:none!important}
 body.perf .stage{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding-bottom:calc(env(safe-area-inset-bottom) + 18px);user-select:none;-webkit-user-select:none}
+body.perf .stage,body.perf .stage *{touch-action:none}
 body.perf .bpm b{font-size:clamp(100px,34vw,220px)}
 body.perf .adj[data-d="-5"],body.perf .adj[data-d="5"]{display:none}
 body.perf .bpmrow{grid-template-columns:56px minmax(0,1fr) 56px}
@@ -644,14 +645,20 @@ function setPerf(on){
 }
 $('perfOn').addEventListener('click',()=>{if(view!=='metro'){view='metro';renderView()}setPerf(true)});
 $('perfExit').addEventListener('click',()=>setPerf(false));
-let px=null,py=null;
-$('stage').addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY});
-$('stage').addEventListener('pointerup',e=>{
-  if(!document.body.classList.contains('perf')||px==null)return;
-  const dx=e.clientX-px,dy=e.clientY-py;px=null;
-  if(Math.abs(dx)>70&&Math.abs(dy)<60){stepSong(dx<0?1:-1);return}
-  if(Math.abs(dx)<12&&Math.abs(dy)<12&&!e.target.closest('button:not(.dot),input,form'))toggle();
-});
+// touch-action:none (CSS) keeps the browser from taking sideways swipes as scrolling;
+// a cancelled touch still counts as a swipe using the last position seen.
+let px=null,py=null,lx=0,ly=0,pid=null;
+const stg=$('stage'),isPerf=()=>document.body.classList.contains('perf');
+stg.addEventListener('pointerdown',e=>{if(!isPerf()||pid!=null)return;pid=e.pointerId;px=lx=e.clientX;py=ly=e.clientY});
+stg.addEventListener('pointermove',e=>{if(e.pointerId===pid){lx=e.clientX;ly=e.clientY}});
+const endSwipe=(e,tap)=>{
+  if(e.pointerId!==pid)return;
+  const dx=(tap?e.clientX:lx)-px,dy=(tap?e.clientY:ly)-py;pid=null;
+  if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.3){stepSong(dx<0?1:-1);return}
+  if(tap&&Math.abs(dx)<12&&Math.abs(dy)<12&&!e.target.closest('button:not(.dot),input,form'))toggle();
+};
+stg.addEventListener('pointerup',e=>endSwipe(e,true));
+stg.addEventListener('pointercancel',e=>endSwipe(e,false));
 document.querySelector('.tabs').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;view=b.dataset.v;renaming=null;confirmDel=null;renderSongs();renderView();scrollTo(0,0);
 });
