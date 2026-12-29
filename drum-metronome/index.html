@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>드럼 메트로놈</title>
+<meta name="theme-color" content="#1d3527">
+<meta name="description" content="드럼 연습용 메트로놈: 스피드 트레이너, 갭 클릭, 곡별 설정 저장">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="드럼 메트로놈">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+:root{color-scheme:light dark;--bg:#ffffff;--ink:#14201a;--mut:#5d6b63;--grn:#1d3527;--hi:#1f5a3b;--card:#eef2ef;--line:#d6ded9;--acc:#cfe36b;--dk:#14201a}
+@media(prefers-color-scheme:dark){:root{--bg:#0b120e;--ink:#eef4f0;--mut:#9aaba1;--grn:#16281e;--hi:#8fd4a8;--card:#152019;--line:#26362d}}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:800;font-display:swap;src:url(fonts/barlow-condensed-latin-800-normal.woff2) format("woff2")}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",Roboto,sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+.stage{background:var(--grn);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 0 18px}
+.songbar{display:flex;align-items:center;gap:8px}
+.nav{flex:none;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.15);font-size:26px;line-height:1}
+.nav:disabled{opacity:.3;cursor:default}
+.sn{flex:1;text-align:center;line-height:1.25;padding:0 4px}
+.sn b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sn small{font-size:13px;opacity:.85}
+.save{flex:none;height:44px;padding:0 14px;border-radius:22px;background:rgba(255,255,255,.15);font-weight:700;font-size:15px}
+.save.dirty{background:var(--acc);color:var(--dk)}
+.savebox{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.savebox input{flex:1 1 160px;height:44px;border-radius:10px;border:0;padding:0 12px;font:16px -apple-system,"Apple SD Gothic Neo",Roboto,sans-serif;color:var(--dk);background:#fff}
+.savebox button{height:44px;padding:0 14px;border-radius:10px;background:var(--acc);color:var(--dk);font-weight:700}
+.savebox .ghost{background:rgba(255,255,255,.15);color:#fff}
+.bpmrow{display:grid;grid-template-columns:44px 44px minmax(0,1fr) 44px 44px;align-items:center;gap:6px;margin-top:10px}
+.adj{height:52px;border-radius:12px;background:rgba(255,255,255,.15);font-size:20px;font-weight:800;user-select:none;-webkit-user-select:none}
+.bpm{text-align:center;line-height:.9}
+.bpm b{display:block;font:800 clamp(64px,22vw,136px)/.88 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.bpm span{font:600 15px "Barlow Condensed",sans-serif;letter-spacing:.06em;opacity:.85}
+input[type=range]{width:100%;accent-color:var(--acc);height:32px;margin:6px 0 0}
+.dots{display:flex;gap:6px;height:68px;align-items:stretch;margin-top:8px}
+.dot{flex:1;display:flex;align-items:flex-end;border-radius:8px;background:rgba(255,255,255,.13);padding:0;overflow:hidden}
+.dot i{display:block;width:100%;background:#fff}
+.dot[data-l="3"] i{height:100%}.dot[data-l="2"] i{height:62%}.dot[data-l="1"] i{height:30%}.dot[data-l="0"] i{height:0}
+.dot.on i{background:var(--acc)}
+.dot.on{box-shadow:inset 0 0 0 3px var(--acc)}
+.stage.muted .dot.on i{background:rgba(255,255,255,.35)}
+.tip{font-size:12px;opacity:.75;margin:6px 0 0;text-align:center}
+.status{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:8px;min-height:21px;font-weight:600}
+.prog{height:8px;border-radius:4px;background:rgba(255,255,255,.22);margin-top:6px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--acc);width:0}
+.play{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin-top:16px}
+#play{height:76px;border-radius:16px;background:var(--acc);color:var(--dk);font-size:26px;font-weight:800}
+#play.on{background:var(--ink);color:var(--bg)}
+#tap{height:76px;border-radius:16px;background:var(--card);font-size:18px;font-weight:800;border:2px solid var(--line)}
+#tap:active{background:var(--acc);color:var(--dk)}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-top:12px}
+.card h2{font-size:16px;margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:12px}
+.row>span{font-size:14px;color:var(--mut);min-width:72px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.tg{min-height:44px;padding:0 14px;border-radius:10px;background:var(--bg);border:1.5px solid var(--line);font-size:15px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tg[aria-pressed=true]{background:var(--grn);color:#fff;border-color:var(--grn)}
+.step{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
+.step button{width:44px;height:44px;font-size:20px;font-weight:800;user-select:none;-webkit-user-select:none}
+.step b{min-width:52px;text-align:center;font:800 24px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
+.hint{font-size:13px;color:var(--mut);margin:8px 0 0}
+.off{opacity:.45}
+#flash{position:fixed;inset:0;background:var(--acc);opacity:0;pointer-events:none;z-index:5}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:4}
+.backup{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.backup button,.backup label{min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);font-size:14px;font-weight:600;display:inline-flex;align-items:center;cursor:pointer}
+.backup input{position:absolute;width:1px;height:1px;opacity:0}
+.tabs button{height:60px;font-weight:800;font-size:16px;color:var(--mut)}
+.tabs button[aria-current=page]{color:var(--hi);box-shadow:inset 0 3px 0 var(--hi)}
+.songs-head{background:var(--grn);color:#fff;padding:calc(env(safe-area-inset-top) + 22px) 0 20px}
+.songs-head h1{font-size:34px;line-height:1.05;margin:0;font-weight:800}
+.songs-head p{margin:8px 0 0;opacity:.9;font-size:14px}
+.newf{display:flex;gap:8px;margin-top:12px}
+.newf input,.ren input{flex:1;height:48px;border-radius:12px;border:1.5px solid var(--line);padding:0 12px;font-size:16px;background:var(--bg);color:var(--ink);font-family:inherit}
+.newf button,.ren button{flex:none;height:48px;padding:0 16px;border-radius:12px;background:var(--acc);color:var(--dk);font-weight:800}
+.list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.song{background:var(--card);border-radius:14px;padding:4px;border:2px solid transparent}
+.song.cur{border-color:var(--hi)}
+.load{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:8px;min-height:60px}
+.load .n{flex:none;width:38px;height:38px;border-radius:50%;background:var(--grn);color:#fff;display:grid;place-items:center;font:800 19px "Barlow Condensed",sans-serif}
+.load b{display:block;font-size:17px;overflow-wrap:anywhere;line-height:1.3}
+.load small{color:var(--mut);font-size:13px}
+.ops{display:flex;gap:6px;padding:0 8px 8px 58px;flex-wrap:wrap}
+.ops button{min-height:44px;min-width:44px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);font-size:14px;font-weight:600;background:var(--bg)}
+.ops button:disabled{opacity:.35}
+.ops .warn{background:#b3261e;border-color:#b3261e;color:#fff}
+.ren{display:flex;gap:6px;padding:4px 8px 8px}
+.empty{text-align:center;color:var(--mut);padding:28px 8px;margin:0}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6;max-width:calc(100% - 32px);text-align:center}
+#toast.show{opacity:1}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<div id="flash"></div>
+
+<main id="v-metro">
+  <section class="stage" id="stage">
+    <div class="wrap">
+      <div class="songbar">
+        <button class="nav" id="prev" aria-label="이전 곡">‹</button>
+        <div class="sn"><b id="sname">저장 안 된 설정</b><small id="sidx"></small></div>
+        <button class="nav" id="next" aria-label="다음 곡">›</button>
+        <button class="save" id="save">저장</button>
+      </div>
+      <form class="savebox" id="savebox" hidden>
+        <input id="newname" placeholder="곡 이름" maxlength="40" autocomplete="off">
+        <button type="submit">새 곡으로 저장</button>
+        <button type="button" class="ghost" id="savecancel">취소</button>
+      </form>
+      <div class="bpmrow">
+        <button class="adj" data-d="-5" aria-label="5 느리게">−5</button>
+        <button class="adj" data-d="-1" aria-label="1 느리게">−</button>
+        <div class="bpm"><b id="bpm">100</b><span>BPM</span></div>
+        <button class="adj" data-d="1" aria-label="1 빠르게">+</button>
+        <button class="adj" data-d="5" aria-label="5 빠르게">+5</button>
+      </div>
+      <input type="range" id="bpmslider" min="20" max="300" aria-label="템포">
+      <div class="dots" id="dots"></div>
+      <p class="tip">막대를 탭하면 강세 → 보통 → 약하게 → 무음</p>
+      <div class="status"><span id="stL"></span><span id="stR"></span></div>
+      <div class="prog" id="prog" hidden><i></i></div>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="play"><button id="play">시작</button><button id="tap">탭 템포</button></div>
+
+    <section class="card">
+      <h2>스피드 트레이너 <button class="tg" id="trOn">끔</button></h2>
+      <p class="hint">위의 BPM에서 시작해 정한 마디마다 템포를 올려요. 목표에 닿으면 그 템포를 유지해요.</p>
+      <div id="trBody">
+        <div class="row"><span>목표 BPM</span><div class="step" data-k="tr.target" data-min="20" data-max="300"><button data-d="-1" aria-label="목표 낮추기">−</button><b></b><button data-d="1" aria-label="목표 높이기">+</button></div></div>
+        <div class="row"><span>올릴 폭</span><div class="step" data-k="tr.step" data-min="1" data-max="50"><button data-d="-1" aria-label="폭 줄이기">−</button><b></b><button data-d="1" aria-label="폭 늘리기">+</button></div><small class="hint" style="margin:0">BPM씩</small></div>
+        <div class="row"><span>간격</span><div class="step" data-k="tr.every" data-min="1" data-max="64"><button data-d="-1" aria-label="간격 줄이기">−</button><b></b><button data-d="1" aria-label="간격 늘리기">+</button></div><small class="hint" style="margin:0">마디마다</small></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>박자</h2>
+      <div class="row"><span>박 수</span><div class="step" data-k="beats" data-min="1" data-max="12"><button data-d="-1" aria-label="박 줄이기">−</button><b></b><button data-d="1" aria-label="박 늘리기">+</button></div><div class="seg" id="unit"></div></div>
+      <div class="row"><span>쪼개기</span><div class="seg" id="sub"></div></div>
+      <div class="row" id="swrow"><span>셔플 느낌</span><input type="range" id="swing" min="50" max="75" step="1" style="flex:1" aria-label="셔플 비율"><b id="swv"></b></div>
+    </section>
+
+    <section class="card">
+      <h2>소리</h2>
+      <div class="row"><div class="seg" id="sound"></div></div>
+      <div class="row"><span>볼륨</span><input type="range" id="vol" min="0" max="100" style="flex:1" aria-label="볼륨"></div>
+      <div class="row"><button class="tg" id="countIn">카운트인 1마디</button><button class="tg" id="flashT">화면 깜빡임</button></div>
+    </section>
+
+    <section class="card">
+      <h2>갭 클릭 <button class="tg" id="gapOn">끔</button></h2>
+      <p class="hint">클릭이 몇 마디 나오다가 몇 마디 사라져요. 소리가 없는 동안에도 박을 지키는 연습이에요.</p>
+      <div id="gapBody">
+        <div class="row"><span>들리는 마디</span><div class="step" data-k="gap.play" data-min="1" data-max="32"><button data-d="-1" aria-label="줄이기">−</button><b></b><button data-d="1" aria-label="늘리기">+</button></div></div>
+        <div class="row"><span>무음 마디</span><div class="step" data-k="gap.mute" data-min="1" data-max="32"><button data-d="-1" aria-label="줄이기">−</button><b></b><button data-d="1" aria-label="늘리기">+</button></div></div>
+      </div>
+    </section>
+
+    <p class="hint">아이폰은 무음 모드를 꺼야 소리가 나요. 블루투스 이어폰보다 유선 이어폰이 클릭 지연이 적어요.</p>
+  </div>
+</main>
+
+<main id="v-songs" hidden>
+  <header class="songs-head"><div class="wrap">
+    <h1>곡 목록</h1>
+    <p>곡마다 템포, 박자, 소리, 트레이너 설정을 저장해 두고 탭 한 번으로 불러와요. 메트로놈 화면의 ‹ › 버튼으로 다음 곡으로 넘어가요.</p>
+  </div></header>
+  <div class="wrap">
+    <form class="newf" id="newform"><input id="newname2" placeholder="현재 설정을 새 곡으로 저장" maxlength="40" autocomplete="off" aria-label="새 곡 이름"><button type="submit">저장</button></form>
+    <ol class="list" id="list"></ol>
+    <div class="backup">
+      <button type="button" id="exportBtn">백업 파일 저장</button>
+      <label>백업 파일 불러오기<input type="file" id="importFile" accept=".json,application/json"></label>
+    </div>
+    <p class="hint">곡 목록은 이 휴대폰 안에만 저장돼요. 휴대폰을 바꾸거나 앱을 지우기 전에 백업 파일을 저장해 두세요.</p>
+  </div>
+</main>
+
+<nav class="tabs"><button data-v="metro">메트로놈</button><button data-v="songs">곡 목록</button></nav>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SUBS=[['1','4분'],['2','8분'],['3','셋잇단'],['4','16분'],['sw','셔플']];
+const SOUNDS=[['cow','카우벨'],['wood','우드블록'],['hi','하이 클릭'],['beep','비프']];
+const LV=['무음','약하게','보통','강세'];
+const clone=o=>JSON.parse(JSON.stringify(o));
+const num=(v,a,b,d)=>{v=Number(v);return Number.isFinite(v)?Math.min(b,Math.max(a,Math.round(v))):d};
+const subName=k=>(SUBS.find(x=>x[0]===k)||SUBS[0])[1];
+
+function norm(o){
+  o=o||{};
+  const beats=num(o.beats,1,12,4),acc=Array.isArray(o.accents)?o.accents:[];
+  const t=o.tr||{},g=o.gap||{};
+  return {
+    bpm:num(o.bpm,20,300,100),beats,unit:Number(o.unit)===8?8:4,
+    accents:Array.from({length:beats},(_,i)=>[0,1,2,3].includes(acc[i])?acc[i]:(i?2:3)),
+    sub:SUBS.some(x=>x[0]===o.sub)?o.sub:'1',
+    swing:Math.min(.75,Math.max(.5,Number(o.swing)||.66)),
+    sound:SOUNDS.some(x=>x[0]===o.sound)?o.sound:'cow',
+    countIn:o.countIn!==false,
+    tr:{on:!!t.on,target:num(t.target,20,300,120),step:num(t.step,1,50,4),every:num(t.every,1,64,4)},
+    gap:{on:!!g.on,play:num(g.play,1,32,4),mute:num(g.mute,1,32,2)}
+  };
+}
+function cleanSong(o){
+  if(!o||typeof o!=='object')return null;
+  const id=String(o.id||'');
+  if(!/^[\w-]{1,60}$/.test(id))return null;
+  return Object.assign(norm(o),{id,name:String(o.name||'이름 없는 곡').slice(0,40),order:Number(o.order)||0});
+}
+const same=(a,b)=>JSON.stringify(norm(a))===JSON.stringify(norm(b));
+const byOrder=(a,b)=>a.order-b.order||String(a.name).localeCompare(String(b.name));
+const store={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+let S=norm({}),cur=null,view='metro';
+let songs=(store.get('dm-songs',[])||[]).map(cleanSong).filter(Boolean).sort(byOrder);
+let prefs=Object.assign({vol:.8,flash:false},store.get('dm-prefs',{}));
+
+/* ---------- audio ---------- */
+let ctx=null,master=null,noise=null,worker=null,ivl=null;
+function audio(){
+  if(ctx)return ctx;
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+  ctx=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
+  const comp=ctx.createDynamicsCompressor();
+  comp.threshold.value=-20;comp.knee.value=4;comp.ratio.value=10;comp.attack.value=.001;comp.release.value=.08;
+  master=ctx.createGain();master.gain.value=prefs.vol*2.2;
+  master.connect(comp);comp.connect(ctx.destination);
+  noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.2),ctx.sampleRate);
+  const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  return ctx;
+}
+function env(g,t,peak,dur){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+dur)}
+function tone(type,f,t,dur,peak,dest){
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);env(g,t,peak,dur);
+  o.connect(g);g.connect(dest||master);o.start(t);o.stop(t+dur+.02);return o;
+}
+function burst(t,f,dur,peak){
+  const s=ctx.createBufferSource(),bp=ctx.createBiquadFilter(),g=ctx.createGain();
+  s.buffer=noise;bp.type='bandpass';bp.frequency.value=f;bp.Q.value=1.2;env(g,t,peak,dur);
+  s.connect(bp);bp.connect(g);g.connect(master);s.start(t);s.stop(t+dur+.02);
+}
+function hit(t,level,sound){
+  const v={3:1,2:.6,1:.3,.5:.24}[level]||.3,up=level===3?1.3:1,short=level<2;
+  if(sound==='cow'){
+    const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=900*up;bp.Q.value=1;bp.connect(master);
+    const d=short?.12:.26;tone('square',540*up,t,d,v*.55,bp);tone('square',800*up,t,d,v*.55,bp);
+  }else if(sound==='wood'){
+    const o=tone('sine',1700*up,t,.08,v,master);o.frequency.exponentialRampToValueAtTime(1150*up,t+.07);
+    burst(t,2600,.015,v*.5);
+  }else if(sound==='hi'){
+    tone('square',2600*up,t,.035,v*.5,master);burst(t,6000,.02,v*.6);
+  }else{
+    tone('triangle',level===3?1500:1000,t,short?.05:.09,v,master);
+  }
+}
+function tick(ms){
+  if(!worker&&!ivl){
+    try{
+      const src='let t=null;onmessage=e=>{clearInterval(t);t=null;if(e.data)t=setInterval(()=>postMessage(0),e.data)}';
+      worker=new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})));
+      worker.onmessage=sched;
+    }catch(e){worker=null}
+  }
+  if(worker)worker.postMessage(ms);
+  else{clearInterval(ivl);ivl=ms?setInterval(sched,ms):null}
+}
+
+/* ---------- scheduler ---------- */
+let playing=false,nextT=0,beat=0,sub=0,bar=0,countLeft=0,liveBpm=100,trStart=null,reached=null,queue=[],wake=null;
+const steps=()=>S.sub==='sw'?2:Number(S.sub);
+function stepDur(){const bd=60/liveBpm;return S.sub==='sw'?(sub===0?bd*S.swing:bd*(1-S.swing)):bd/steps()}
+function scheduleOne(){
+  const inCount=countLeft>0;
+  const muted=!inCount&&S.gap.on&&bar%(S.gap.play+S.gap.mute)>=S.gap.play;
+  const level=inCount?(beat===0?3:2):sub===0?(S.accents[beat]??2):.5;
+  if(!muted&&level>0)hit(nextT,level,S.sound);
+  if(sub===0)queue.push({t:nextT,beat,bar,inCount,muted,bpm:liveBpm});
+}
+function advance(){
+  if(countLeft>0){nextT+=60/liveBpm;if(++beat>=S.beats){beat=0;countLeft=0}return}
+  nextT+=stepDur();
+  if(++sub>=steps()){sub=0;if(++beat>=S.beats){beat=0;bar++;onBar()}}
+}
+function onBar(){
+  if(!S.tr.on||bar%S.tr.every)return;
+  const t=S.tr.target;
+  if(liveBpm<t)liveBpm=Math.min(t,liveBpm+S.tr.step);
+  else if(liveBpm>t)liveBpm=Math.max(t,liveBpm-S.tr.step);
+}
+function sched(){if(!playing)return;while(nextT<ctx.currentTime+.12){scheduleOne();advance()}}
+function frame(){
+  if(!playing)return;
+  const now=ctx.currentTime-(ctx.outputLatency||0);let ev=null;
+  while(queue.length&&queue[0].t<=now)ev=queue.shift();
+  if(ev)showBeat(ev);
+  requestAnimationFrame(frame);
+}
+function showBeat(ev){
+  document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('on',i===ev.beat));
+  $('stage').classList.toggle('muted',ev.muted);
+  $('bpm').textContent=ev.bpm;
+  renderStatus(ev);
+  if(prefs.flash&&!ev.muted&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    $('flash').animate([{opacity:ev.beat===0?.7:.35},{opacity:0}],{duration:140});
+}
+async function wakeOn(){try{wake=await navigator.wakeLock?.request('screen')}catch(e){wake=null}}
+function wakeOff(){try{wake?.release()}catch(e){}wake=null}
+document.addEventListener('visibilitychange',()=>{if(playing&&document.visibilityState==='visible')wakeOn()});
+
+function start(){
+  try{audio()}catch(e){toast('이 브라우저에서는 소리를 낼 수 없어요');return}
+  ctx.resume?.();
+  liveBpm=S.bpm;trStart=S.bpm;reached=null;
+  beat=0;sub=0;bar=0;countLeft=S.countIn?1:0;queue=[];
+  nextT=ctx.currentTime+.08;playing=true;
+  tick(25);requestAnimationFrame(frame);wakeOn();renderPlay();
+}
+function stop(){
+  if(!playing)return;
+  playing=false;tick(0);queue=[];wakeOff();
+  if(S.tr.on)reached=liveBpm;
+  document.querySelectorAll('.dot.on').forEach(e=>e.classList.remove('on'));
+  $('stage').classList.remove('muted');
+  renderPlay();renderBpm();renderStatus();
+}
+const toggle=()=>playing?stop():start();
+
+/* ---------- render ---------- */
+function renderPlay(){$('play').textContent=playing?'정지':'시작';$('play').classList.toggle('on',playing)}
+function renderBpm(){$('bpm').textContent=playing?liveBpm:S.bpm;$('bpmslider').value=S.bpm}
+function renderDots(){
+  $('dots').innerHTML=S.accents.map((l,i)=>`<button class="dot" data-i="${i}" data-l="${l}" aria-label="${i+1}박: ${LV[l]}"><i></i></button>`).join('');
+}
+function renderStatus(ev){
+  if(ev)$('stL').textContent=ev.inCount?'카운트인':ev.muted?'무음 마디: 속으로 세세요':`${ev.bar+1}마디`;
+  else $('stL').textContent=`${S.beats}/${S.unit} · ${subName(S.sub)}${S.gap.on?` · 갭 ${S.gap.play}+${S.gap.mute}`:''}`;
+  const p=$('prog');
+  if(!S.tr.on){$('stR').textContent='';p.hidden=true;return}
+  p.hidden=false;
+  const from=playing?trStart:S.bpm,now=playing?liveBpm:(reached??S.bpm);
+  $('stR').textContent=playing?`목표 ${S.tr.target}`:reached!=null?`마지막 도달 ${reached}`:`트레이너 → ${S.tr.target}`;
+  const r=S.tr.target===from?1:(now-from)/(S.tr.target-from);
+  p.firstElementChild.style.width=Math.max(0,Math.min(1,r))*100+'%';
+}
+const pressed=(id,on,txt)=>{const b=$(id);b.setAttribute('aria-pressed',on);if(txt)b.textContent=on?'켬':'끔'};
+const gp=k=>k.split('.').reduce((o,p)=>o[p],S);
+const sp=(k,v)=>{const ps=k.split('.'),last=ps.pop();ps.reduce((o,p)=>o[p],S)[last]=v};
+function renderControls(){
+  $('unit').innerHTML=[4,8].map(u=>`<button data-u="${u}" aria-pressed="${S.unit===u}">/${u}</button>`).join('');
+  $('sub').innerHTML=SUBS.map(([k,l])=>`<button data-v="${k}" aria-pressed="${S.sub===k}">${l}</button>`).join('');
+  $('sound').innerHTML=SOUNDS.map(([k,l])=>`<button data-v="${k}" aria-pressed="${S.sound===k}">${l}</button>`).join('');
+  $('swrow').hidden=S.sub!=='sw';
+  $('swing').value=Math.round(S.swing*100);$('swv').textContent=Math.round(S.swing*100)+'%';
+  $('vol').value=Math.round(prefs.vol*100);
+  document.querySelectorAll('.step').forEach(el=>{el.querySelector('b').textContent=gp(el.dataset.k)});
+  pressed('countIn',S.countIn);pressed('flashT',prefs.flash);
+  pressed('trOn',S.tr.on,1);pressed('gapOn',S.gap.on,1);
+  $('trBody').classList.toggle('off',!S.tr.on);$('gapBody').classList.toggle('off',!S.gap.on);
+}
+const curSong=()=>songs.find(s=>s.id===cur);
+function renderSongbar(){
+  const s=curSong(),i=s?songs.indexOf(s):-1;
+  if(cur&&!s)cur=null;
+  $('sname').textContent=s?s.name:'저장 안 된 설정';
+  const dirty=s&&!same(s,S);
+  $('sidx').textContent=s?`${i+1} / ${songs.length}${dirty?' · 수정됨':''}`:songs.length?`저장된 곡 ${songs.length}개`:'곡을 저장해 두면 바로 불러올 수 있어요';
+  $('save').classList.toggle('dirty',!!dirty||!s);
+  $('save').textContent=s?'저장':'새 곡 저장';
+  $('prev').disabled=!songs.length||i===0;
+  $('next').disabled=!songs.length||i===songs.length-1;
+}
+let renaming=null,confirmDel=null;
+function summary(s){
+  return `${s.bpm} BPM · ${s.beats}/${s.unit} · ${subName(s.sub)}`+(s.tr.on?` · 트레이너 → ${s.tr.target}`:'')+(s.gap.on?' · 갭':'');
+}
+function renderSongs(){
+  const L=$('list');
+  if(!songs.length){L.innerHTML='<li class="empty">아직 저장한 곡이 없어요. 메트로놈에서 템포와 박자를 맞춘 뒤 위에 곡 이름을 넣고 저장하세요.</li>';return}
+  L.innerHTML=songs.map((s,i)=>`<li class="song${s.id===cur?' cur':''}" data-id="${esc(s.id)}">
+    ${renaming===s.id
+      ?`<form class="ren" data-act="renok"><input value="${esc(s.name)}" maxlength="40" aria-label="곡 이름"><button type="submit">확인</button></form>`
+      :`<button class="load" data-act="load"><span class="n">${i+1}</span><span><b>${esc(s.name)}</b><small>${esc(summary(s))}</small></span></button>`}
+    <div class="ops">
+      <button data-act="up" aria-label="위로" ${i===0?'disabled':''}>↑</button>
+      <button data-act="down" aria-label="아래로" ${i===songs.length-1?'disabled':''}>↓</button>
+      <button data-act="ren">이름</button>
+      <button data-act="del" class="${confirmDel===s.id?'warn':''}">${confirmDel===s.id?'정말 삭제':'삭제'}</button>
+    </div></li>`).join('');
+  if(renaming){const inp=L.querySelector('.ren input');inp?.focus();inp?.select()}
+}
+function renderView(){
+  $('v-metro').hidden=view!=='metro';$('v-songs').hidden=view!=='songs';
+  document.querySelectorAll('.tabs button').forEach(b=>b.dataset.v===view?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+}
+function renderAll(){renderBpm();renderDots();renderControls();renderStatus();renderSongbar();renderSongs();renderView();renderPlay()}
+
+let saveT=null;
+function changed(){
+  renderControls();renderStatus();renderSongbar();
+  clearTimeout(saveT);saveT=setTimeout(()=>store.set('dm-last',{S,cur}),300);
+}
+let toastT=null;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2200)}
+
+/* ---------- songs ---------- */
+const newId=()=>'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const plain=s=>Object.assign(norm(s),{id:s.id,name:s.name,order:s.order,updated:Date.now()});
+function putSong(s){
+  const i=songs.findIndex(x=>x.id===s.id);
+  if(i<0)songs.push(s);else songs[i]=s;
+  songs.sort(byOrder);store.set('dm-songs',songs);
+  renderSongs();renderSongbar();
+}
+function delSong(id){
+  songs=songs.filter(s=>s.id!==id);store.set('dm-songs',songs);
+  if(cur===id)cur=null;
+  renderSongs();renderSongbar();
+}
+function newSong(name){
+  const order=songs.reduce((m,s)=>Math.max(m,s.order),0)+1;
+  const s=Object.assign(clone(S),{id:newId(),name:(name||'').trim().slice(0,40)||`곡 ${songs.length+1}`,order});
+  cur=s.id;putSong(s);store.set('dm-last',{S,cur});toast(`'${s.name}' 저장했어요`);
+}
+function loadSong(s){
+  stop();S=norm(s);cur=s.id;reached=null;
+  store.set('dm-last',{S,cur});
+  renderBpm();renderDots();renderControls();renderStatus();renderSongbar();renderSongs();
+}
+function moveSong(id,d){
+  const i=songs.findIndex(s=>s.id===id),j=i+d;
+  if(i<0||j<0||j>=songs.length)return;
+  const a=songs[i],b=songs[j];
+  const oa=a.order,ob=b.order===oa?oa+d:b.order;
+  putSong(Object.assign({},a,{order:ob}));putSong(Object.assign({},b,{order:oa}));
+}
+function exportSongs(){
+  const data=JSON.stringify({app:'drum-metronome',version:1,exported:new Date().toLocaleString(),songs:songs.map(plain)},null,1);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  a.download=`drum-metronome-backup-${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  toast('백업 파일을 저장했어요');
+}
+async function importSongs(file){
+  try{
+    const o=JSON.parse(await file.text());
+    const list=(Array.isArray(o)?o:o.songs||[]).map(cleanSong).filter(Boolean);
+    if(!list.length){toast('불러올 곡이 없어요');return}
+    let add=0,base=songs.reduce((m,s)=>Math.max(m,s.order),0);
+    list.forEach(s=>{const i=songs.findIndex(x=>x.id===s.id);if(i<0){s.order=++base;songs.push(s);add++}else songs[i]=Object.assign(s,{order:songs[i].order})});
+    songs.sort(byOrder);store.set('dm-songs',songs);renderSongs();renderSongbar();
+    toast(`곡 ${list.length}개를 불러왔어요 (새 곡 ${add}개)`);
+  }catch(e){toast('백업 파일을 읽지 못했어요')}
+}
+
+/* ---------- input ---------- */
+function setBpm(v){
+  S.bpm=num(v,20,300,S.bpm);
+  if(playing){liveBpm=S.bpm;trStart=Math.min(trStart,S.bpm)}
+  renderBpm();changed();
+}
+function hold(btn,fn){
+  let t1=null,t2=null;
+  const end=()=>{clearTimeout(t1);clearInterval(t2)};
+  btn.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();fn();t1=setTimeout(()=>{t2=setInterval(fn,75)},400)});
+  ['pointerup','pointerleave','pointercancel'].forEach(x=>btn.addEventListener(x,end));
+  btn.addEventListener('click',e=>{if(e.detail===0)fn()});
+}
+document.querySelectorAll('.adj').forEach(b=>hold(b,()=>setBpm(S.bpm+Number(b.dataset.d))));
+document.querySelectorAll('.step').forEach(el=>{
+  const k=el.dataset.k,mn=+el.dataset.min,mx=+el.dataset.max;
+  el.querySelectorAll('button').forEach(b=>hold(b,()=>{
+    const v=Math.min(mx,Math.max(mn,gp(k)+Number(b.dataset.d)));
+    if(v===gp(k))return;
+    sp(k,v);
+    if(k==='beats'){S.accents=Array.from({length:v},(_,i)=>S.accents[i]??(i?2:3));renderDots()}
+    changed();
+  }));
+});
+$('bpmslider').addEventListener('input',e=>setBpm(e.target.value));
+$('dots').addEventListener('click',e=>{
+  const d=e.target.closest('.dot');if(!d)return;
+  const i=+d.dataset.i,l=S.accents[i];S.accents[i]=l===0?3:l-1;
+  d.dataset.l=S.accents[i];d.setAttribute('aria-label',`${i+1}박: ${LV[S.accents[i]]}`);changed();
+});
+$('unit').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  S.unit=+b.dataset.u;
+  if(S.unit===8&&S.beats===4){S.beats=6;S.accents=[3,1,1,2,1,1]}
+  else if(S.unit===4&&S.beats===6){S.beats=4;S.accents=[3,2,2,2]}
+  renderDots();changed();
+});
+$('sub').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.sub=b.dataset.v;changed()});
+$('sound').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;S.sound=b.dataset.v;changed();
+  if(!playing){try{audio();ctx.resume?.();hit(ctx.currentTime+.03,3,S.sound)}catch(err){}}
+});
+$('swing').addEventListener('input',e=>{S.swing=e.target.value/100;changed()});
+$('vol').addEventListener('input',e=>{prefs.vol=e.target.value/100;if(master)master.gain.value=prefs.vol*2.2;store.set('dm-prefs',prefs)});
+$('countIn').addEventListener('click',()=>{S.countIn=!S.countIn;changed()});
+$('flashT').addEventListener('click',()=>{prefs.flash=!prefs.flash;store.set('dm-prefs',prefs);renderControls()});
+$('trOn').addEventListener('click',()=>{S.tr.on=!S.tr.on;reached=null;changed()});
+$('gapOn').addEventListener('click',()=>{S.gap.on=!S.gap.on;changed()});
+$('play').addEventListener('click',toggle);
+let taps=[];
+$('tap').addEventListener('pointerdown',e=>{
+  e.preventDefault();const n=performance.now();
+  if(taps.length&&n-taps[taps.length-1]>2000)taps=[];
+  taps.push(n);if(taps.length>6)taps.shift();
+  if(taps.length>=2)setBpm(Math.round(60000/((taps[taps.length-1]-taps[0])/(taps.length-1))));
+});
+document.addEventListener('keydown',e=>{
+  if(e.code==='Space'&&!/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName)&&view==='metro'){e.preventDefault();toggle()}
+});
+
+$('save').addEventListener('click',()=>{
+  const s=curSong();
+  if(s){putSong(Object.assign(clone(S),{id:s.id,name:s.name,order:s.order}));store.set('dm-last',{S,cur});toast(`'${s.name}' 덮어썼어요`)}
+  else{$('savebox').hidden=false;$('newname').focus()}
+});
+$('savebox').addEventListener('submit',e=>{e.preventDefault();newSong($('newname').value);$('newname').value='';$('savebox').hidden=true});
+$('savecancel').addEventListener('click',()=>{$('savebox').hidden=true});
+$('exportBtn').addEventListener('click',exportSongs);
+$('importFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)importSongs(f);e.target.value=''});
+$('newform').addEventListener('submit',e=>{e.preventDefault();newSong($('newname2').value);$('newname2').value=''});
+$('prev').addEventListener('click',()=>{const i=songs.indexOf(curSong());if(i>0)loadSong(songs[i-1])});
+$('next').addEventListener('click',()=>{const i=songs.indexOf(curSong());if(i<songs.length-1)loadSong(songs[i+1])});
+document.querySelector('.tabs').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;view=b.dataset.v;renaming=null;confirmDel=null;renderSongs();renderView();scrollTo(0,0);
+});
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.tagName==='FORM')return;
+  const id=b.closest('.song').dataset.id,s=songs.find(x=>x.id===id);if(!s)return;
+  const a=b.dataset.act;
+  if(a!=='del')confirmDel=null;
+  if(a==='load'){loadSong(s);view='metro';renderView();scrollTo(0,0);return}
+  if(a==='up')moveSong(id,-1);
+  if(a==='down')moveSong(id,1);
+  if(a==='ren'){renaming=renaming===id?null:id;renderSongs()}
+  if(a==='del'){
+    if(confirmDel===id){confirmDel=null;delSong(id);toast(`'${s.name}' 삭제했어요`)}
+    else{confirmDel=id;renderSongs();setTimeout(()=>{if(confirmDel===id){confirmDel=null;renderSongs()}},3000)}
+  }
+});
+$('list').addEventListener('submit',e=>{
+  e.preventDefault();
+  const f=e.target,id=f.closest('.song').dataset.id,s=songs.find(x=>x.id===id);
+  const name=f.querySelector('input').value.trim().slice(0,40);
+  renaming=null;
+  if(s&&name&&name!==s.name)putSong(Object.assign({},s,{name}));else renderSongs();
+});
+
+/* ---------- boot ---------- */
+{
+  const l=store.get('dm-last',null);
+  if(l&&l.S){S=norm(l.S);cur=l.cur||null}
+  renderAll();
+  if(!songs.length&&!store.get('dm-seeded',false)){
+    const ex=(id,name,order,o)=>cleanSong(Object.assign({id,name,order},o));
+    songs=[
+      ex('ex1','예시: 기본 8비트',1,{bpm:90,sub:'2',sound:'cow'}),
+      ex('ex2','예시: 16비트 스피드 트레이닝',2,{bpm:70,sub:'4',sound:'wood',tr:{on:true,target:100,step:2,every:4}}),
+      ex('ex3','예시: 셔플',3,{bpm:110,sub:'sw',sound:'hi',gap:{on:true,play:4,mute:2}})
+    ];
+    store.set('dm-songs',songs);store.set('dm-seeded',true);renderSongs();renderSongbar();
+  }
+  try{navigator.storage?.persist?.()}catch(e){}
+  if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+}
+</script>
+</body>
+</html>
