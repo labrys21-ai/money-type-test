@@ -30,6 +30,16 @@ public class LauncherActivity
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        if (CrashStore.get(this) != null) {
+            // The last launch crashed: show the report instead of opening the browser.
+            // Telling the base class the browser was already launched makes it finish at once.
+            Bundle skip = new Bundle();
+            skip.putBoolean("android.support.customtabs.trusted.BROWSER_WAS_LAUNCHED_KEY", true);
+            super.onCreate(skip);
+            startActivity(new android.content.Intent(this, CrashReportActivity.class));
+            finish();
+            return;
+        }
         super.onCreate(savedInstanceState);
         // Setting an orientation crashes the app due to the transparent background on Android 8.0
         // Oreo and below. We only set the orientation on Oreo and above. This only affects the

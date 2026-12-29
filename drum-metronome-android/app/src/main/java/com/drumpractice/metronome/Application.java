@@ -19,6 +19,12 @@ package com.drumpractice.metronome;
 
 public class Application extends android.app.Application {
 
+  @Override
+  protected void attachBaseContext(android.content.Context base) {
+      super.attachBaseContext(base);
+      CrashStore.install(base);
+  }
+
   
 
   @Override

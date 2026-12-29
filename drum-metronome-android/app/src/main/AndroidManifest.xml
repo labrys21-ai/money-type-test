@@ -59,6 +59,8 @@
 
         
 
+        <activity android:name=".CrashReportActivity" android:exported="false" android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+
         <activity android:name="LauncherActivity"
             android:alwaysRetainTaskState="true"
             android:label="@string/launcherName"
