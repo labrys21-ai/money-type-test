@@ -245,7 +245,8 @@ const SUBS=[['1','4분'],['2','8분'],['3','셋잇단'],['4','16분'],['sw','셔
 const SOUNDS=[['cow','카우벨'],['wood','우드블록'],['hi','하이 클릭'],['beep','비프']];
 const LV=['무음','약하게','보통','강세'];
 const TSIG=[['4/4',4,4,[3,2,2,2]],['3/4',3,4,[3,2,2]],['6/8',6,8,[3,1,1,2,1,1]],['5/4',5,4,[3,2,2,2,2]],['7/8',7,8,[3,1,2,1,2,1,1]]];
-const VOICES=[['off','끔'],['ko','하나 둘'],['en','원 투'],['mine','내 목소리']];
+const VOICES=[['off','끔'],['ko-f','하나 둘 · 여'],['ko-m','하나 둘 · 남'],['en-f','원 투 · 여'],['en-m','원 투 · 남'],['mine','내 목소리']];
+const VOICE_OLD={ko:'ko-f',en:'en-f'};
 const SWP=[[50,'스트레이트'],[58,'라이트'],[66,'셔플'],[72,'하드']];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const num=(v,a,b,d)=>{v=Number(v);return Number.isFinite(v)?Math.min(b,Math.max(a,Math.round(v))):d};
@@ -263,7 +264,7 @@ function norm(o){
     swing:Math.min(.75,Math.max(.5,Number(o.swing)||.66)),
     sound:SOUNDS.some(x=>x[0]===o.sound)?o.sound:'cow',
     countIn:o.countIn!==false,
-    voice:VOICES.some(x=>x[0]===o.voice)?o.voice:'off',voiceClick:o.voiceClick!==false,
+    voice:VOICES.some(x=>x[0]===(VOICE_OLD[o.voice]||o.voice))?(VOICE_OLD[o.voice]||o.voice):'off',voiceClick:o.voiceClick!==false,
     tr:{on:!!t.on,target:num(t.target,20,300,120),step:num(t.step,1,50,4),every:num(t.every,1,64,4)},
     gap:{on:!!g.on,play:num(g.play,1,32,4),mute:num(g.mute,1,32,2)}
   };
@@ -339,7 +340,7 @@ function keepAlive(on){
   }catch(e){}
 }
 /* ---------- voice count ---------- */
-const voices={en:[],ko:[],mine:[]},voiceLoading={};
+const voices={'ko-f':[],'ko-m':[],'en-f':[],'en-m':[],mine:[]},voiceLoading={};
 let myVoice=store.get('dm-myvoice',{})||{};
 const b64=a=>{const u=new Uint8Array(a.buffer);let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(t)};
 const unb64=t=>{const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Int16Array(u.buffer)};
