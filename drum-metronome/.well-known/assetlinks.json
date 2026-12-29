@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.drumpractice.metronome",
+      "sha256_cert_fingerprints": [
+        "91:93:13:71:75:97:10:7C:B5:8D:0D:EE:2E:8B:11:E1:BD:1F:92:30:19:EE:55:1F:18:6C:9D:2A:62:C9:3E:84"
+      ]
+    }
+  }
+]

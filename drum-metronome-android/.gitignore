@@ -1,0 +1,12 @@
+# Signing secrets: keep these only on your own computer / password manager
+keystore.properties
+*.jks
+*.keystore
+# Build output
+.gradle/
+build/
+app/build/
+local.properties
+*.aab
+*.apk
+*.idsig
