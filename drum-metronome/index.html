@@ -57,6 +57,8 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px;margin:6px 0 0}
 .prog i{display:block;height:100%;background:var(--acc);width:0}
 .play{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin-top:16px}
 #play{height:76px;border-radius:16px;background:var(--acc);color:var(--dk);font-size:26px;font-weight:800}
+#play:active,#tap:active{transform:scale(.97)}
+#rec button.rec{background:#b3261e;color:#fff;border-color:#b3261e}
 #play.on{background:var(--ink);color:var(--bg)}
 #tap{height:76px;border-radius:16px;background:var(--card);font-size:18px;font-weight:800;border:2px solid var(--line)}
 #tap:active{background:var(--acc);color:var(--dk)}
@@ -190,6 +192,14 @@ body.perf .stage.playing .songbar .nav{opacity:.5}
     <section class="card">
       <h2>소리</h2>
       <div class="row"><div class="seg" id="sound"></div></div>
+      <div class="row"><span>음성 카운트</span><div class="seg" id="voice"></div></div>
+      <div id="voiceOpts">
+        <div class="row"><button class="tg" id="voiceClickT">클릭도 같이</button></div>
+        <div id="myVoice" hidden>
+          <p class="hint">숫자를 누르고 바로 그 숫자를 말하세요(약 1초 녹음). 박 수만큼만 녹음하면 되고, 녹음 안 한 박은 클릭이 나요. 녹음된 목소리는 이 휴대폰에만 저장돼요.</p>
+          <div class="seg" id="rec"></div>
+        </div>
+      </div>
       <div class="row"><span>볼륨</span><input type="range" id="vol" min="0" max="100" style="flex:1" aria-label="볼륨"></div>
       <div class="row"><button class="tg" id="countIn">카운트인 1마디</button><button class="tg" id="flashT">화면 깜빡임</button><button class="tg" id="autoT">곡 넘기면 바로 시작</button></div>
     </section>
@@ -235,6 +245,7 @@ const SUBS=[['1','4분'],['2','8분'],['3','셋잇단'],['4','16분'],['sw','셔
 const SOUNDS=[['cow','카우벨'],['wood','우드블록'],['hi','하이 클릭'],['beep','비프']];
 const LV=['무음','약하게','보통','강세'];
 const TSIG=[['4/4',4,4,[3,2,2,2]],['3/4',3,4,[3,2,2]],['6/8',6,8,[3,1,1,2,1,1]],['5/4',5,4,[3,2,2,2,2]],['7/8',7,8,[3,1,2,1,2,1,1]]];
+const VOICES=[['off','끔'],['ko','하나 둘'],['en','원 투'],['mine','내 목소리']];
 const SWP=[[50,'스트레이트'],[58,'라이트'],[66,'셔플'],[72,'하드']];
 const clone=o=>JSON.parse(JSON.stringify(o));
 const num=(v,a,b,d)=>{v=Number(v);return Number.isFinite(v)?Math.min(b,Math.max(a,Math.round(v))):d};
@@ -252,6 +263,7 @@ function norm(o){
     swing:Math.min(.75,Math.max(.5,Number(o.swing)||.66)),
     sound:SOUNDS.some(x=>x[0]===o.sound)?o.sound:'cow',
     countIn:o.countIn!==false,
+    voice:VOICES.some(x=>x[0]===o.voice)?o.voice:'off',voiceClick:o.voiceClick!==false,
     tr:{on:!!t.on,target:num(t.target,20,300,120),step:num(t.step,1,50,4),every:num(t.every,1,64,4)},
     gap:{on:!!g.on,play:num(g.play,1,32,4),mute:num(g.mute,1,32,2)}
   };
@@ -284,6 +296,7 @@ function audio(){
   master.connect(comp);comp.connect(ctx.destination);
   noise=ctx.createBuffer(1,Math.floor(ctx.sampleRate*.2),ctx.sampleRate);
   const d=noise.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  loadVoice(S.voice);
   return ctx;
 }
 function env(g,t,peak,dur){g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+dur)}
@@ -325,6 +338,61 @@ function keepAlive(on){
     if(on)keep.play().catch(()=>{});else keep.pause();
   }catch(e){}
 }
+/* ---------- voice count ---------- */
+const voices={en:[],ko:[],mine:[]},voiceLoading={};
+let myVoice=store.get('dm-myvoice',{})||{};
+const b64=a=>{const u=new Uint8Array(a.buffer);let t='';for(let i=0;i<u.length;i+=8192)t+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return btoa(t)};
+const unb64=t=>{const b=atob(t),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Int16Array(u.buffer)};
+function pcmBuffer(pcm){const b=ctx.createBuffer(1,pcm.length,16000),d=b.getChannelData(0);for(let i=0;i<pcm.length;i++)d[i]=pcm[i]/32768;return b}
+function loadVoice(kind){
+  if(!ctx||kind==='off')return;
+  if(kind==='mine'){for(const n in myVoice){try{voices.mine[n]=pcmBuffer(unb64(myVoice[n]))}catch(e){}}return}
+  if(voiceLoading[kind])return;voiceLoading[kind]=true;
+  for(let n=1;n<=12;n++)fetch(`voice/${kind}/${n}.wav`).then(r=>r.arrayBuffer()).then(a=>ctx.decodeAudioData(a)).then(b=>{voices[kind][n]=b}).catch(()=>{voiceLoading[kind]=false});
+}
+function say(t,n,level,maxDur){
+  const b=voices[S.voice]?.[n];if(!b)return false;
+  const src=ctx.createBufferSource(),g=ctx.createGain(),v={3:1.15,2:.85,1:.45}[level]||.85,end=Math.min(b.duration,maxDur);
+  src.buffer=b;g.gain.setValueAtTime(v,t);g.gain.setValueAtTime(v,t+Math.max(0,end-.015));g.gain.linearRampToValueAtTime(0,t+end);
+  src.connect(g);g.connect(master);src.start(t);src.stop(t+end+.01);return true;
+}
+// Recording: trim leading silence, keep up to 0.6 s, resample to 16 kHz, normalise.
+function trimVoice(buf){
+  const d=buf.getChannelData(0),sr=buf.sampleRate;let peak=0;
+  for(let i=0;i<d.length;i++)peak=Math.max(peak,Math.abs(d[i]));
+  if(peak<.02)return null;
+  const th=peak*.12;let st=0,en=d.length-1;
+  while(st<d.length&&Math.abs(d[st])<th)st++;
+  while(en>st&&Math.abs(d[en])<th)en--;
+  st=Math.max(0,st-Math.round(sr*.005));
+  const len=Math.min(en-st+Math.round(sr*.03),Math.round(sr*.6)),out=Math.round(len*16000/sr),pcm=new Int16Array(out),fade=320;
+  for(let i=0;i<out;i++){
+    const x=st+i*sr/16000,j=Math.floor(x),f=x-j,v=(d[j]||0)*(1-f)+(d[j+1]||0)*f;
+    pcm[i]=Math.max(-32767,Math.min(32767,Math.round(v/peak*.9*32767*(i>out-fade?(out-i)/fade:1))));
+  }
+  return pcm;
+}
+let recording=0;
+async function recNum(n){
+  if(recording)return;
+  try{audio();ctx.resume?.()}catch(e){}
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:true}})}
+  catch(e){toast('마이크를 쓸 수 없어요. 마이크 권한을 허용해 주세요');return}
+  let rec;try{rec=new MediaRecorder(stream)}catch(e){stream.getTracks().forEach(t=>t.stop());toast('이 기기에서는 녹음할 수 없어요');return}
+  const chunks=[];recording=n;renderVoice();
+  rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+  rec.onstop=async()=>{
+    stream.getTracks().forEach(t=>t.stop());recording=0;
+    try{
+      const pcm=trimVoice(await ctx.decodeAudioData(await new Blob(chunks,{type:rec.mimeType}).arrayBuffer()));
+      if(!pcm){toast('소리가 작았어요. 조금 크게 다시 말해 주세요')}
+      else{myVoice[n]=b64(pcm);store.set('dm-myvoice',myVoice);voices.mine[n]=pcmBuffer(pcm);const v=S.voice;S.voice='mine';say(ctx.currentTime+.05,n,2,1);S.voice=v}
+    }catch(e){toast('녹음을 처리하지 못했어요')}
+    renderVoice();
+  };
+  rec.start();setTimeout(()=>{try{rec.stop()}catch(e){}},1200);
+}
 function tick(ms){
   if(!worker&&!ivl){
     try{
@@ -345,7 +413,10 @@ function scheduleOne(){
   const inCount=countLeft>0;
   const muted=!inCount&&S.gap.on&&bar%(S.gap.play+S.gap.mute)>=S.gap.play;
   const level=inCount?(beat===0?3:2):sub===0?(S.accents[beat]??2):.5;
-  if(!muted&&level>0)hit(nextT,level,S.sound);
+  if(!muted&&level>0){
+    const spoke=sub===0&&S.voice!=='off'&&say(nextT,beat+1,level,60/liveBpm*.95);
+    if(!spoke||S.voiceClick)hit(nextT,level,S.sound);
+  }
   const warn=!inCount&&prefs.warn&&S.tr.on&&!trHold&&liveBpm!==S.tr.target&&(bar+1)%S.tr.every===0;
   if(sub===0)queue.push({t:nextT,beat,bar,inCount,muted,warn,bpm:liveBpm});
 }
@@ -383,10 +454,10 @@ document.addEventListener('visibilitychange',()=>{if(playing&&document.visibilit
 
 function start(forceCount){
   try{audio()}catch(e){toast('이 브라우저에서는 소리를 낼 수 없어요');return}
-  ctx.resume?.();keepAlive(true);
+  ctx.resume?.();keepAlive(true);loadVoice(S.voice);
   liveBpm=S.bpm;trStart=S.bpm;reached=null;trHold=false;
   beat=0;sub=0;bar=0;countLeft=S.countIn||forceCount?1:0;queue=[];
-  nextT=ctx.currentTime+.08;playing=true;
+  nextT=ctx.currentTime+.05;playing=true;
   tick(25);requestAnimationFrame(frame);wakeOn();renderPlay();renderTrCtl();
 }
 function stop(){
@@ -429,7 +500,14 @@ function renderStatus(ev){
 const pressed=(id,on,txt)=>{const b=$(id);b.setAttribute('aria-pressed',on);if(txt)b.textContent=on?'켬':'끔'};
 const gp=k=>k.split('.').reduce((o,p)=>o[p],S);
 const sp=(k,v)=>{const ps=k.split('.'),last=ps.pop();ps.reduce((o,p)=>o[p],S)[last]=v};
+function renderVoice(){
+  $('voice').innerHTML=VOICES.map(([k,l])=>`<button data-v="${k}" aria-pressed="${S.voice===k}">${l}</button>`).join('');
+  $('voiceOpts').hidden=S.voice==='off';$('myVoice').hidden=S.voice!=='mine';
+  pressed('voiceClickT',S.voiceClick);
+  $('rec').innerHTML=Array.from({length:12},(_,i)=>i+1).map(n=>`<button data-n="${n}" class="${recording===n?'rec':''}" aria-pressed="${!!myVoice[n]}">${recording===n?'말하세요…':n+(myVoice[n]?' ✓':'')}</button>`).join('');
+}
 function renderControls(){
+  renderVoice();
   $('unit').innerHTML=[4,8].map(u=>`<button data-u="${u}" aria-pressed="${S.unit===u}">/${u}</button>`).join('');
   $('sub').innerHTML=SUBS.map(([k,l])=>`<button data-v="${k}" aria-pressed="${S.sub===k}">${l}</button>`).join('');
   $('sound').innerHTML=SOUNDS.map(([k,l])=>`<button data-v="${k}" aria-pressed="${S.sound===k}">${l}</button>`).join('');
@@ -598,6 +676,9 @@ $('tsig').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   const[,beats,unit,acc]=TSIG[+b.dataset.i];S.beats=beats;S.unit=unit;S.accents=acc.slice();renderDots();changed();
 });
+$('voice').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.voice=b.dataset.v;if(ctx)loadVoice(S.voice);changed()});
+$('voiceClickT').addEventListener('click',()=>{S.voiceClick=!S.voiceClick;changed()});
+$('rec').addEventListener('click',e=>{const b=e.target.closest('button');if(b)recNum(+b.dataset.n)});
 $('autoT').addEventListener('click',()=>{prefs.autoStart=!prefs.autoStart;savePrefs();renderControls()});
 $('trWarn').addEventListener('click',()=>{prefs.warn=!prefs.warn;savePrefs();renderControls()});
 $('trFrom').addEventListener('click',()=>{const s=curSong();if(!s||!s.last)return;setBpm(s.last-10);start()});
@@ -613,10 +694,14 @@ $('countIn').addEventListener('click',()=>{S.countIn=!S.countIn;changed()});
 $('flashT').addEventListener('click',()=>{prefs.flash=!prefs.flash;store.set('dm-prefs',prefs);renderControls()});
 $('trOn').addEventListener('click',()=>{S.tr.on=!S.tr.on;reached=null;changed();renderTrCtl()});
 $('gapOn').addEventListener('click',()=>{S.gap.on=!S.gap.on;changed()});
-$('play').addEventListener('click',toggle);
+// React on touch-down, not release; keyboard activation still comes through click.
+$('play').addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();toggle()});
+$('play').addEventListener('click',e=>{if(e.detail===0)toggle()});
+// Create the audio engine on the first touch so the first start has no setup delay.
+document.addEventListener('pointerdown',()=>{try{audio();ctx.resume?.()}catch(e){}},{once:true,capture:true});
 let taps=[];
 $('tap').addEventListener('pointerdown',e=>{
-  e.preventDefault();const n=performance.now();
+  e.preventDefault();const n=e.timeStamp||performance.now();
   if(taps.length&&n-taps[taps.length-1]>2000)taps=[];
   taps.push(n);if(taps.length>6)taps.shift();
   if(taps.length>=2)setBpm(Math.round(60000/((taps[taps.length-1]-taps[0])/(taps.length-1))));
