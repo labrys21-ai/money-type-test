@@ -33,11 +33,21 @@ final class CrashStore {
     }
 
     static String get(Context context) {
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null);
+        String report = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null);
+        // A report saved by an older version is stale once the app has been updated.
+        if (report != null && !report.startsWith(appLine())) {
+            clear(context);
+            return null;
+        }
+        return report;
     }
 
     static void clear(Context context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY).commit();
+    }
+
+    private static String appLine() {
+        return "app: " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")";
     }
 
     static String deviceInfo(Context context) {
@@ -47,7 +57,7 @@ final class CrashStore {
                     new Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com")), 0);
             if (ri != null && ri.activityInfo != null) browser = ri.activityInfo.packageName;
         } catch (Throwable ignored) {}
-        return "app: " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")"
+        return appLine()
                 + "\ndevice: " + Build.MANUFACTURER + " " + Build.MODEL
                 + "\nandroid: " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")"
                 + "\ndefault browser: " + browser;
