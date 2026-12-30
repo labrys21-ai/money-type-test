@@ -25,7 +25,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacS
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .wrap{max-width:640px;margin:0 auto;padding:0 16px}
-.stage{background:var(--grn);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 0 18px}
+.stage{background:var(--grn);color:var(--ongrn,#fff);padding:calc(env(safe-area-inset-top) + 12px) 0 18px}
 .songbar{display:flex;align-items:center;gap:8px}
 .nav{flex:none;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.15);font-size:26px;line-height:1}
 .nav:disabled{opacity:.3;cursor:default}
@@ -58,6 +58,14 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px;margin:6px 0 0}
 .play{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px;margin-top:16px}
 #play{height:76px;border-radius:16px;background:var(--acc);color:var(--dk);font-size:26px;font-weight:800}
 #play:active,#tap:active{transform:scale(.97)}
+.sw{display:flex;flex-wrap:wrap;gap:10px}
+.sw button{width:52px;height:52px;border-radius:14px;border:2px solid var(--line);display:grid;place-items:center;position:relative;overflow:hidden}
+.sw button i{position:absolute;right:6px;bottom:6px;width:16px;height:16px;border-radius:50%}
+.sw button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px var(--bg) inset}
+.sw small{font-size:10px;color:#fff;position:relative;font-weight:700;text-shadow:0 1px 2px #0008}
+.pick{display:flex;flex-wrap:wrap;gap:10px}
+.pick label{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1.5px solid var(--line);border-radius:10px;font-size:14px;font-weight:600}
+.pick input[type=color]{width:30px;height:30px;border:0;padding:0;background:none;border-radius:8px}
 #rec button.rec{background:#b3261e;color:#fff;border-color:#b3261e}
 #play.on{background:var(--ink);color:var(--bg)}
 #tap{height:76px;border-radius:16px;background:var(--card);font-size:18px;font-weight:800;border:2px solid var(--line)}
@@ -69,7 +77,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px;margin:6px 0 0}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button,.tg{min-height:44px;padding:0 14px;border-radius:10px;background:var(--bg);border:1.5px solid var(--line);font-size:15px;font-weight:600}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.tg[aria-pressed=true]{background:var(--grn);color:#fff;border-color:var(--grn)}
+.tg[aria-pressed=true]{background:var(--grn);color:var(--ongrn,#fff);border-color:var(--grn)}
 .step{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);overflow:hidden}
 .step button{width:44px;height:44px;font-size:20px;font-weight:800;user-select:none;-webkit-user-select:none}
 .step b{min-width:52px;text-align:center;font:800 24px "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}
@@ -86,7 +94,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:32px;margin:6px 0 0}
 .stage.warn{box-shadow:inset 0 0 0 6px var(--acc)}
 .stage.warn #stR{color:var(--acc)}
 .perfhint,#perfExit{display:none}
-.wide{width:100%;min-height:48px;border-radius:12px;background:var(--grn);color:#fff;font-weight:800;margin-top:12px}
+.wide{width:100%;min-height:48px;border-radius:12px;background:var(--grn);color:var(--ongrn,#fff);font-weight:800;margin-top:12px}
 body.perf{padding-bottom:0}
 body.perf #v-metro>.wrap,body.perf .tabs,body.perf #bpmslider,body.perf .tip,body.perf #save,body.perf .dirtyrow,body.perf #savebox{display:none!important}
 body.perf .stage{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:center;padding-bottom:calc(env(safe-area-inset-bottom) + 18px);user-select:none;-webkit-user-select:none}
@@ -105,7 +113,7 @@ body.perf .stage.playing .songbar .nav{opacity:.5}
 .backup input{position:absolute;width:1px;height:1px;opacity:0}
 .tabs button{height:60px;font-weight:800;font-size:16px;color:var(--mut)}
 .tabs button[aria-current=page]{color:var(--hi);box-shadow:inset 0 3px 0 var(--hi)}
-.songs-head{background:var(--grn);color:#fff;padding:calc(env(safe-area-inset-top) + 22px) 0 20px}
+.songs-head{background:var(--grn);color:var(--ongrn,#fff);padding:calc(env(safe-area-inset-top) + 22px) 0 20px}
 .songs-head h1{font-size:34px;line-height:1.05;margin:0;font-weight:800}
 .songs-head p{margin:8px 0 0;opacity:.9;font-size:14px}
 .newf{display:flex;gap:8px;margin-top:12px}
@@ -115,7 +123,7 @@ body.perf .stage.playing .songbar .nav{opacity:.5}
 .song{background:var(--card);border-radius:14px;padding:4px;border:2px solid transparent}
 .song.cur{border-color:var(--hi)}
 .load{display:flex;gap:12px;align-items:center;width:100%;text-align:left;padding:8px;min-height:60px}
-.load .n{flex:none;width:38px;height:38px;border-radius:50%;background:var(--grn);color:#fff;display:grid;place-items:center;font:800 19px "Barlow Condensed",sans-serif}
+.load .n{flex:none;width:38px;height:38px;border-radius:50%;background:var(--grn);color:var(--ongrn,#fff);display:grid;place-items:center;font:800 19px "Barlow Condensed",sans-serif}
 .load b{display:block;font-size:17px;overflow-wrap:anywhere;line-height:1.3}
 .load small{color:var(--mut);font-size:13px}
 .ops{display:flex;gap:6px;padding:0 8px 8px 58px;flex-wrap:wrap}
@@ -128,6 +136,39 @@ body.perf .stage.playing .songbar .nav{opacity:.5}
 #toast.show{opacity:1}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
+<script>
+/* ---------- colour theme (runs before first paint) ---------- */
+const THEMES={forest:['숲','#1d3527','#cfe36b'],night:['밤하늘','#1b2a4a','#8ec5ff'],wine:['와인','#4a1d2a','#ffb3c1'],ink:['먹색','#202020','#ffd166'],violet:['보라','#2e1f4a','#c9b6ff'],sea:['바다','#0f3b3e','#7fe0d0']};
+const themeMQ=matchMedia('(prefers-color-scheme: dark)');
+function hx(c){c=c.replace('#','');if(c.length===3)c=c.replace(/./g,'$&$&');return[0,2,4].map(i=>parseInt(c.substr(i,2),16))}
+function toHex(a){return'#'+a.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('')}
+function mix(a,b,t){const x=hx(a),y=hx(b);return toHex(x.map((v,i)=>v+(y[i]-v)*t))}
+function lum(c){return hx(c).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)}).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0)}
+function contrast(a,b){const x=lum(a),y=lum(b);return(Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+function darkUntil(c,against,ratio){for(let i=0;i<20&&contrast(c,against)<ratio;i++)c=mix(c,'#000000',.12);return c}
+function lightUntil(c,against,ratio){for(let i=0;i<20&&contrast(c,against)<ratio;i++)c=mix(c,'#ffffff',.15);return c}
+function themePrefs(){const d={preset:'forest',mode:'auto',main:null,acc:null,bg:null};try{return Object.assign(d,(JSON.parse(localStorage.getItem('dm-prefs'))||{}).theme||{})}catch(e){return d}}
+function applyTheme(t){
+  t=t||themePrefs();const P=THEMES[t.preset]||THEMES.forest;
+  let main=t.main||P[1];const acc=t.acc||P[2];
+  let dark=t.mode==='dark'||(t.mode==='auto'&&themeMQ.matches);
+  let bg=t.bg||(dark?mix('#0b0f0d',main,.12):'#ffffff');
+  if(t.bg)dark=lum(bg)<.18;
+  const ink=dark?'#eef4f0':'#14201a';
+  if(dark&&!t.main)main=mix(main,'#000000',.25);
+  main=darkUntil(main,'#ffffff',4.5);
+  const hi=dark?lightUntil(mix(main,'#ffffff',.45),bg,4.5):darkUntil(mix(main,'#ffffff',.12),bg,4.5);
+  const v={'--bg':bg,'--ink':ink,'--grn':main,'--hi':hi,'--acc':acc,
+    '--card':mix(mix(bg,ink,dark?.07:.05),main,.06),'--line':mix(mix(bg,ink,dark?.16:.13),main,.06),
+    '--mut':mix(ink,bg,.42),'--dk':contrast(acc,'#14201a')>=contrast(acc,'#ffffff')?'#14201a':'#ffffff','--ongrn':'#ffffff'};
+  const r=document.documentElement.style;for(const k in v)r.setProperty(k,v[k]);
+  r.setProperty('color-scheme',dark?'dark':'light');
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=main;
+  return v;
+}
+applyTheme();
+themeMQ.addEventListener&&themeMQ.addEventListener('change',()=>applyTheme(window.prefs&&prefs.theme));
+</script>
 </head>
 <body>
 <div id="flash"></div>
@@ -212,6 +253,19 @@ body.perf .stage.playing .songbar .nav{opacity:.5}
         <div class="row"><span>무음 마디</span><div class="step" data-k="gap.mute" data-min="1" data-max="32"><button data-d="-1" aria-label="줄이기">−</button><b></b><button data-d="1" aria-label="늘리기">+</button></div></div>
       </div>
     </section>
+    <section class="card">
+      <h2>화면 색</h2>
+      <div class="sw" id="themeSw"></div>
+      <div class="row"><span>밝기</span><div class="seg" id="themeMode"><button data-m="auto">자동</button><button data-m="light">밝게</button><button data-m="dark">어둡게</button></div></div>
+      <div class="row"><span>직접 고르기</span></div>
+      <div class="pick">
+        <label>메인 <input type="color" id="cMain"></label>
+        <label>강조 <input type="color" id="cAcc"></label>
+        <label>배경 <input type="color" id="cBg"></label>
+        <button class="tg" type="button" id="themeReset">기본으로</button>
+      </div>
+      <p class="hint">글자가 잘 안 보이는 색을 고르면 읽기 쉽게 자동으로 진하게 맞춰요. 배경을 직접 고르면 밝기 설정 대신 배경색을 따라가요.</p>
+    </section>
 
     <p class="hint">아이폰은 무음 모드를 꺼야 소리가 나요. 블루투스 이어폰보다 유선 이어폰이 클릭 지연이 적어요.</p>
   </div>
@@ -285,6 +339,14 @@ let S=norm({}),cur=null,view='metro';
 let songs=(store.get('dm-songs',[])||[]).map(cleanSong).filter(Boolean).sort(byOrder);
 let prefs=Object.assign({vol:.8,flash:false,autoStart:false,warn:true},store.get('dm-prefs',{}));
 const savePrefs=()=>store.set('dm-prefs',prefs);
+prefs.theme=themePrefs();
+function renderTheme(){
+  const t=prefs.theme,v=applyTheme(t),P=THEMES[t.preset]||THEMES.forest;
+  $('themeSw').innerHTML=Object.entries(THEMES).map(([k,[n,m,a]])=>`<button type="button" data-t="${k}" style="background:${m}" aria-pressed="${t.preset===k&&!t.main&&!t.acc}" aria-label="${n}"><small>${n}</small><i style="background:${a}"></i></button>`).join('');
+  $('themeMode').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',!t.bg&&t.mode===b.dataset.m));
+  $('cMain').value=t.main||P[1];$('cAcc').value=t.acc||P[2];$('cBg').value=v['--bg'];
+}
+function setTheme(ch){Object.assign(prefs.theme,ch);savePrefs();renderTheme()}
 
 /* ---------- audio ---------- */
 let ctx=null,master=null,noise=null,worker=null,ivl=null;
@@ -681,6 +743,13 @@ $('tsig').addEventListener('click',e=>{
 $('voice').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.voice=b.dataset.v;if(ctx)loadVoice(S.voice);changed()});
 $('voiceClickT').addEventListener('click',()=>{S.voiceClick=!S.voiceClick;changed()});
 $('rec').addEventListener('click',e=>{const b=e.target.closest('button');if(b)recNum(+b.dataset.n)});
+$('themeSw').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTheme({preset:b.dataset.t,main:null,acc:null})});
+$('themeMode').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTheme({mode:b.dataset.m,bg:null})});
+$('cMain').addEventListener('input',e=>setTheme({main:e.target.value}));
+$('cAcc').addEventListener('input',e=>setTheme({acc:e.target.value}));
+$('cBg').addEventListener('input',e=>setTheme({bg:e.target.value}));
+$('themeReset').addEventListener('click',()=>setTheme({preset:'forest',mode:'auto',main:null,acc:null,bg:null}));
+renderTheme();
 $('autoT').addEventListener('click',()=>{prefs.autoStart=!prefs.autoStart;savePrefs();renderControls()});
 $('trWarn').addEventListener('click',()=>{prefs.warn=!prefs.warn;savePrefs();renderControls()});
 $('trFrom').addEventListener('click',()=>{const s=curSong();if(!s||!s.last)return;setBpm(s.last-10);start()});
